@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+		<title>Modern To-Do List</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+		<style>
+				:root {
+						--bg-light: #f8f9fa;
+						--bg-dark: #181a1b;
+						--sidebar-light: #e9ecef;
+						--sidebar-dark: #23272b;
+						--primary: #3a7bd5;
+						--accent: #00d2ff;
+						--text-light: #212529;
+						--text-dark: #f8f9fa;
+						--shadow: 0 2px 8px rgba(0,0,0,0.08);
+				}
+				body {
+						background: var(--bg-light);
+						color: var(--text-light);
+						font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+						transition: background 0.3s, color 0.3s;
+				}
+				.dark-mode {
+						background: var(--bg-dark);
+						color: var(--text-dark);
+				}
+				.sidebar {
+						background: var(--sidebar-light);
+						min-width: 220px;
+						box-shadow: var(--shadow);
+						border-radius: 16px;
+						padding: 2rem 1rem;
+						height: 100%;
+				}
+				.dark-mode .sidebar {
+						background: var(--sidebar-dark);
+				}
+				.main-content {
+						padding: 2rem;
+				}
+				.task-table {
+						background: #fff;
+						border-radius: 16px;
+						box-shadow: var(--shadow);
+						overflow: hidden;
+				}
+				.dark-mode .task-table {
+						background: #23272b;
+				}
+				.table th, .table td {
+						vertical-align: middle;
+				}
+				.priority-high { color: #e74c3c; font-weight: bold; }
+				.priority-medium { color: #f1c40f; font-weight: bold; }
+				.priority-low { color: #27ae60; font-weight: bold; }
+				.calendar-icon { color: var(--primary); font-size: 1.2rem; margin-right: 8px; }
+				.analytics-panel {
+						background: #fff;
+						border-radius: 12px;
+						box-shadow: var(--shadow);
+						padding: 1rem;
+						margin-bottom: 1rem;
+				}
+				.dark-mode .analytics-panel {
+						background: #23272b;
+				}
+				.toggle-btn {
+						background: var(--primary);
+						color: #fff;
+						border: none;
+						border-radius: 20px;
+						padding: 0.3rem 1rem;
+						font-size: 0.9rem;
+						cursor: pointer;
+				}
+				.toggle-btn:hover {
+						background: var(--accent);
+						color: #fff;
+				}
+				.mode-switch {
+						background: none;
+						border: none;
+						color: var(--primary);
+						font-size: 1.3rem;
+						cursor: pointer;
+				}
+				@media (max-width: 900px) {
+						.sidebar { min-width: 100px; padding: 1rem 0.5rem; }
+						.main-content { padding: 1rem; }
+				}
+				@media (max-width: 600px) {
+						.sidebar { display: none; }
+						.main-content { padding: 0.5rem; }
+				}
+		</style>
+</head>
+<body id="body">
+<div class="container-fluid">
+	<div class="row flex-nowrap">
+		<aside class="sidebar col-auto col-md-3 col-xl-2 d-flex flex-column align-items-start">
+			<h4 class="mb-4">Categories</h4>
+			<ul class="nav nav-pills flex-column mb-auto w-100">
+				<li class="nav-item"><a th:href="@{/tasks}" th:classappend="${param.category == null ? 'active' : ''}" class="nav-link text-secondary">All</a></li>
+				<li class="nav-item"><a th:href="@{/tasks(category='Work')}" th:classappend="${param.category == 'Work' ? 'active' : ''}" class="nav-link text-secondary">Work</a></li>
+				<li class="nav-item"><a th:href="@{/tasks(category='Personal')}" th:classappend="${param.category == 'Personal' ? 'active' : ''}" class="nav-link text-secondary">Personal</a></li>
+				<li class="nav-item"><a th:href="@{/tasks(category='Project X')}" th:classappend="${param.category == 'Project X' ? 'active' : ''}" class="nav-link text-secondary">Project X</a></li>
+				<li class="nav-item"><a th:href="@{/tasks(category='Urgent')}" th:classappend="${param.category == 'Urgent' ? 'active' : ''}" class="nav-link text-secondary">Urgent</a></li>
+			</ul>
+			<div class="d-flex align-items-center mb-2">
+				<i class="fa-regular fa-calendar calendar-icon"></i>
+				<span>Calendar Integration</span>
+			</div>
+			<p>Categories: 5</p>
+			<button class="btn btn-outline-secondary" id="toggle-dark-mode">
+				<i class="fa-solid fa-moon"></i>
+			</button>
+		</aside>
+		<main class="main-content col py-3">
+			<nav class="d-flex justify-content-between align-items-center mb-4">
+				<h2 class="fw-bold">To-Do List</h2>
+				<div>
+					<a href="/tasks/new" class="btn btn-primary">Add Task</a>
+					<a class="btn btn-outline-secondary ms-2" href="/logout">Logout</a>
+				</div>
+			</nav>
+			<div class="analytics-panel mb-4">
+				<div class="d-flex justify-content-between align-items-center">
+					<span class="fw-semibold">Completed Tasks</span>
+					<span class="badge bg-success" th:text="${tasks.?[completed].size()}"></span>
+				</div>
+			</div>
+			<div class="table-responsive">
+				<table class="table task-table">
+					<thead>
+						<tr>
+							<th>Title</th>
+							<th>Due Date</th>
+							<th>Priority</th>
+							<th>Category</th>
+							<th>Complete</th>
+							<th>Action</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr th:each="task : ${tasks}">
+							<td class="fw-semibold" th:text="${task.title}"></td>
+							<td th:text="${task.dueDateTime != null ? #strings.substring(task.dueDateTime.toString(), 0, 16).replace('T', ' ') : ''}"></td>
+							<td>
+								<span th:if="${task.priority == 'High'}" class="priority-high">High</span>
+								<span th:if="${task.priority == 'Medium'}" class="priority-medium">Medium</span>
+								<span th:if="${task.priority == 'Low'}" class="priority-low">Low</span>
+							</td>
+							<td th:text="${task.category}"></td>
+							<td>
+								<form th:action="@{'/tasks/toggle/' + ${task.id}}" method="post" style="display:inline;">
+									<input type="hidden" name="completed" th:value="${!task.completed}" />
+									<input type="checkbox" th:checked="${task.completed}" onchange="this.form.submit()" style="width:20px;height:20px;">
+								</form>
+							</td>
+							<td>
+								<form th:action="@{'/tasks/delete/' + ${task.id}}" method="post" th:object="${task}" style="display:inline;">
+									<button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Delete this task?');">
+										<i class="fa fa-trash"></i>
+									</button>
+								</form>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		</main>
+	</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+<script>
+	function toggleMode() {
+		const body = document.getElementById('body');
+		body.classList.toggle('dark-mode');
+	}
+</script>
+</body>
+</html>
